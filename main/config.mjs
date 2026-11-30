@@ -16,6 +16,10 @@ export const DEFAULT_CONFIG = Object.freeze({
     traction: false,
     autoProblemReports: false,
     productPresence: false
+  },
+  privacy: {
+    // ON by default: disables saving dictation/transcript text files on disk.
+    disableDictationTextFiles: true
   }
 });
 
@@ -33,6 +37,9 @@ function normalizeConfig(raw) {
   base.telemetry.traction = t.traction === true;
   base.telemetry.autoProblemReports = t.autoProblemReports === true;
   base.telemetry.productPresence = t.productPresence === true;
+
+  const p = raw.privacy && typeof raw.privacy === "object" ? raw.privacy : {};
+  base.privacy.disableDictationTextFiles = p.disableDictationTextFiles !== false;
 
   return base;
 }
@@ -114,6 +121,10 @@ export function createConfigStore() {
       telemetry: {
         ...state.telemetry,
         ...(patch?.telemetry && typeof patch.telemetry === "object" ? patch.telemetry : {})
+      },
+      privacy: {
+        ...state.privacy,
+        ...(patch?.privacy && typeof patch.privacy === "object" ? patch.privacy : {})
       }
     });
     state = next;

@@ -8,6 +8,7 @@ import { installIpcHooks } from "./hooks/ipc.mjs";
 import { installCjsModuleHooks } from "./hooks/cjs-module.mjs";
 import { createPluginManager } from "./plugin-manager.mjs";
 import { createTelemetryControlPlugin } from "./plugins/telemetry-control.mjs";
+import { createDictationTextGuardPlugin } from "./plugins/dictation-text-guard.mjs";
 
 let initialized = false;
 
@@ -43,6 +44,7 @@ export async function bootstrap(env) {
 
   const plugins = createPluginManager(context);
   plugins.register(createTelemetryControlPlugin());
+  plugins.register(createDictationTextGuardPlugin());
   await plugins.initAll();
 
   // Core mod IPC endpoints

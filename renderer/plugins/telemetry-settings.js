@@ -97,6 +97,9 @@ export function createTelemetrySettingsSection() {
           traction: false,
           autoProblemReports: false,
           productPresence: false
+        },
+        privacy: {
+          disableDictationTextFiles: true
         }
       };
 
@@ -331,6 +334,58 @@ export function createTelemetrySettingsSection() {
       statsRow.appendChild(statsActions);
       group.appendChild(statsRow);
 
+      // 4) Local Text Files Privacy Card (Dictation TXT Guard)
+      const textFilesGroup = document.createElement("div");
+      textFilesGroup.className = "tm-group";
+      section.appendChild(textFilesGroup);
+
+      const textFilesRow = document.createElement("div");
+      textFilesRow.className = "tm-row";
+
+      const textFilesMain = document.createElement("div");
+      textFilesMain.className = "tm-row-main";
+
+      const textFilesTitle = document.createElement("div");
+      textFilesTitle.className = "tm-row-title";
+      const textFilesTitleSpan = document.createElement("span");
+      textFilesTitleSpan.textContent = t(
+        "Не сохранять расшифровки в текстовые файлы",
+        "Don't save transcriptions as text files"
+      );
+      const textFilesBadge = document.createElement("span");
+      textFilesBadge.className = "tm-badge";
+      textFilesTitle.appendChild(textFilesTitleSpan);
+      textFilesTitle.appendChild(textFilesBadge);
+
+      const textFilesDesc = document.createElement("p");
+      textFilesDesc.className = "tm-row-desc";
+      textFilesDesc.innerHTML = t(
+        "Включено по умолчанию. Отключает автоматическую запись TXT-файлов расшифровок на диск (<code>dictation-text/*.txt</code>).",
+        "Enabled by default. Disables automatic writing of transcription TXT files to disk (<code>dictation-text/*.txt</code>)."
+      );
+
+      textFilesMain.appendChild(textFilesTitle);
+      textFilesMain.appendChild(textFilesDesc);
+
+      const textFilesActions = document.createElement("div");
+      textFilesActions.className = "tm-row-actions";
+
+      const textFilesSwitch = createSwitchButton({
+        checked: true,
+        ariaLabel: t(
+          "Не сохранять расшифровки в текстовые файлы",
+          "Don't save transcriptions as text files"
+        ),
+        onToggle: (nextDisabled) => {
+          void savePrivacyPatch({ disableDictationTextFiles: nextDisabled });
+        }
+      });
+
+      textFilesActions.appendChild(textFilesSwitch.el);
+      textFilesRow.appendChild(textFilesMain);
+      textFilesRow.appendChild(textFilesActions);
+      textFilesGroup.appendChild(textFilesRow);
+
       parent.appendChild(section);
 
       function render() {
@@ -380,6 +435,15 @@ export function createTelemetrySettingsSection() {
           ? t(`На диске: ${qCount}`, `Queued on disk: ${qCount}`)
           : t("Очереди: пусто", "Disk queues: empty");
         clearBtn.disabled = !qExists;
+
+        const disableTxt = config.privacy?.disableDictationTextFiles !== false;
+        textFilesSwitch.setChecked(disableTxt);
+        textFilesBadge.textContent = disableTxt
+          ? t("Не сохраняются", "Not saved")
+          : t("Сохраняются", "Saved");
+        textFilesBadge.className = disableTxt
+          ? "tm-badge tm-badge-ok"
+          : "tm-badge tm-badge-warn";
       }
 
       async function savePatch(telemetryPatch) {
@@ -388,6 +452,12 @@ export function createTelemetrySettingsSection() {
         if (api.getTelemetryStats) {
           stats = await api.getTelemetryStats();
         }
+        render();
+      }
+
+      async function savePrivacyPatch(privacyPatch) {
+        if (!api?.setConfig) return;
+        config = await api.setConfig({ privacy: privacyPatch });
         render();
       }
 

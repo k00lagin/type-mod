@@ -75,10 +75,106 @@ body.apple .tm-entry-btn {
   flex-shrink: 0;
 }
 
-/* Full-window Mod settings overlay page */
+/* Shared window titlebar separated from the client area on all pages */
+.appshots-settings-window[data-tm-titlebar-active="true"] {
+  --tm-titlebar-height: 48px;
+}
+
+.appshots-settings-window[data-tm-titlebar-active="true"][data-custom-window-controls="true"] {
+  padding-top: var(--tm-titlebar-height);
+}
+
+/* Disable Type's toggling caption drag region; our shared titlebar owns window dragging permanently */
+.appshots-settings-window[data-tm-titlebar-active="true"] .appshots-settings-caption-drag-region {
+  display: none !important;
+  pointer-events: none !important;
+  -webkit-app-region: none !important;
+}
+
+/* Keep main settings scroll container bounded to client height below the titlebar */
+.appshots-settings-window[data-tm-titlebar-active="true"][data-custom-window-controls="true"] .appshots-settings-scroll {
+  max-height: var(--tm-scroll-max-height, calc(100vh - var(--tm-titlebar-height))) !important;
+}
+
+/* Compensate the titlebar height (48px) inside the main settings client area (stock: 20px + 40px = 60px) */
+.appshots-settings-window[data-tm-titlebar-active="true"][data-custom-window-controls="true"] main main > div {
+  padding-top: 0;
+}
+
+.appshots-settings-window[data-tm-titlebar-active="true"][data-custom-window-controls="true"] .appshots-settings-drag-header > :first-child {
+  padding-top: max(0px, calc(60px - var(--tm-titlebar-height)));
+}
+
+.tm-window-titlebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 48;
+  display: flex;
+  align-items: center;
+  height: var(--tm-titlebar-height, 48px);
+  padding: 0 88px 0 12px;
+  background: var(--muted, var(--tg-theme-bottom-bar-bg-color, #f5f5f5));
+  color: var(--tg-theme-text-color, var(--foreground, #111));
+  font-family: var(--font-family-sans, system-ui, sans-serif);
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+  user-select: none;
+}
+
+/* Soft bottom fade into the client area instead of a sharp border */
+.tm-window-titlebar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 14px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--muted, var(--tg-theme-bottom-bar-bg-color, #f5f5f5)) 0%,
+    transparent 100%
+  );
+}
+
+/* Dedicated drag region inside the shared titlebar, strictly clear of top-right win controls */
+.tm-window-drag-region {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 5.5rem;
+  bottom: 0;
+  z-index: 0;
+  -webkit-app-region: drag;
+}
+
+/* macOS (native traffic lights on top-left instead of custom win controls on top-right) */
+.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-window-titlebar {
+  padding: 0 16px 0 76px;
+  background: transparent;
+}
+
+.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-window-titlebar:not([data-tm-page-open="true"])::after {
+  display: none;
+}
+
+.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-window-titlebar[data-tm-page-open="true"] {
+  background: var(--muted, var(--tg-theme-bottom-bar-bg-color, #f5f5f5));
+}
+
+.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-window-drag-region {
+  right: 0;
+}
+
+/* Client-area Mod settings overlay page (strictly below the shared titlebar) */
 .tm-page-overlay {
   position: fixed;
-  inset: 0;
+  top: var(--tm-titlebar-height, 48px);
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 45;
   display: flex;
   flex-direction: column;
@@ -112,41 +208,6 @@ body.apple .tm-entry-btn {
   }
 }
 
-.tm-page-topbar {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  height: 48px;
-  padding: 0 88px 0 12px;
-  -webkit-app-region: no-drag;
-  user-select: none;
-}
-
-/* Dedicated drag region stops clear of the top-right window controls (right: 12px..80px) */
-.tm-page-drag-region {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 5.5rem;
-  bottom: 0;
-  z-index: 0;
-  -webkit-app-region: drag;
-}
-
-/* Reserve top inset for macOS traffic lights when custom window controls are not used */
-.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-page-overlay {
-  padding-top: 18px;
-}
-
-.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-page-topbar {
-  padding: 0 16px;
-}
-
-.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-page-drag-region {
-  right: 0;
-}
-
 .tm-back-btn {
   position: relative;
   z-index: 1;
@@ -164,6 +225,10 @@ body.apple .tm-entry-btn {
   pointer-events: auto;
   -webkit-app-region: no-drag;
   transition: background-color 120ms ease;
+}
+
+.tm-back-btn[hidden] {
+  display: none;
 }
 
 .tm-back-btn:hover {
@@ -195,6 +260,10 @@ body.apple .tm-entry-btn {
   white-space: nowrap;
 }
 
+.tm-page-title-group[hidden] {
+  display: none;
+}
+
 .tm-page-title {
   font-size: 15px;
   font-weight: 600;
@@ -208,11 +277,11 @@ body.apple .tm-entry-btn {
   width: 460px;
   max-width: calc(100% - 40px);
   margin: 0 auto;
-  padding: 4px 0 10px;
+  padding: 12px 0 10px;
 }
 
 body.material .tm-page-tabs-wrap {
-  padding: 4px 12px 10px;
+  padding: 12px 12px 10px;
 }
 
 .tm-tabs {

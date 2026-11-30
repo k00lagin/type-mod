@@ -44,7 +44,7 @@ node .\cli\manage.mjs uninstall
      - Traction (`stats.multitool.works/p/gigatype/events`, `stats.gigatool.app/events`, `*/telemetry/v1`),
      - Автоматических отчётов о сбоях (`stats.multitool.works/p/gigatype/reports` при `kind === "auto"`).
   4. **Chromium `session.webRequest`** + удаление кросс-продуктового маркера `telemetry/product-presence.json`.
-- В окне настроек Type появляется нативный пункт **«Мод»** со стрелкой вправо, открывающий страницу настроек мода с вкладками: общим переключателем, раскрываемой детализацией по 4 каналам, счётчиком заблокированных событий и кнопкой очистки локальных очередей (`queue.jsonl`, `traction-queue.jsonl`, `problem-reports.jsonl`, `product-presence.json`).
+- В окне настроек Type появляется нативный пункт **«Мод»** со стрелкой вправо, открывающий страницу настроек мода с вкладками: общим переключателем, раскрываемой детализацией по 4 каналам, счётчиком заблокированных событий, кнопкой очистки локальных очередей (`queue.jsonl`, `traction-queue.jsonl`, `problem-reports.jsonl`, `product-presence.json`) и переключателем отключения записи текстовых файлов расшифровок (`dictation-text/*.txt`, включён по умолчанию — плагин `dictation-text-guard`).
 - Конфиг хранится в `%APPDATA%\Type\type-mod.json`.
 
 ## Как добавить новый плагин

@@ -1,12 +1,15 @@
 /**
- * Mounts the native-styled "Mod" item in Type's ControlPanel settings list
- * and opens a full-window overlay page containing tabs and plugin settings.
+ * Mounts a shared window titlebar, the native-styled "Mod" entry item in Type's
+ * ControlPanel settings list, and a client-area overlay page with tabs and plugin settings.
  */
 
 const registeredSections = [];
 let lastActiveTabId = null;
 let activeController = null;
 let isPageOpen = false;
+
+const TITLEBAR_HEIGHT_PX = 48;
+const WINDOW_DISPLAY_MARGIN_PX = 48;
 
 export function registerSettingsSection(section) {
   registeredSections.push(section);
@@ -77,6 +80,19 @@ function renderModSettingsUI(hostEl, settingsWindow) {
   const lang = detectLang();
   const t = (ru, en) => (lang === "en" ? en : ru);
 
+  // Sync max-height of Type's scroll container so the shared titlebar never clips the bottom
+  const updateScrollMaxHeight = () => {
+    const avail = window.screen?.availHeight;
+    if (!avail) return;
+    const maxWindowHeight = Math.max(360, avail - WINDOW_DISPLAY_MARGIN_PX);
+    const maxScrollHeight = Math.max(260, maxWindowHeight - TITLEBAR_HEIGHT_PX);
+    settingsWindow.style?.setProperty?.("--tm-scroll-max-height", `${maxScrollHeight}px`);
+  };
+  updateScrollMaxHeight();
+  window.addEventListener("resize", updateScrollMaxHeight);
+
+  settingsWindow.setAttribute("data-tm-titlebar-active", "true");
+
   // 1) Settings entry item styled like Type's "История диктовок" row
   const card = document.createElement("div");
   card.className = "tm-card appshots-settings-no-drag";
@@ -98,7 +114,33 @@ function renderModSettingsUI(hostEl, settingsWindow) {
   hostEl.textContent = "";
   hostEl.appendChild(card);
 
-  // 2) Full-window overlay page mounted inside .appshots-settings-window
+  // 2) Shared persistent window titlebar (owns drag/no-drag across all pages)
+  const existingTitlebar = settingsWindow.querySelector("[data-typemod-window-titlebar='true']");
+  if (existingTitlebar) existingTitlebar.remove();
+
+  const titlebar = document.createElement("header");
+  titlebar.className = "tm-window-titlebar";
+  titlebar.setAttribute("data-typemod-window-titlebar", "true");
+  titlebar.setAttribute("data-tm-page-open", isPageOpen ? "true" : "false");
+  titlebar.innerHTML = `
+    <div class="tm-window-drag-region" aria-hidden="true"></div>
+    <button type="button" class="tm-back-btn appshots-window-no-drag appshots-settings-no-drag" aria-label="${t("Назад к настройкам", "Back to settings")}" ${isPageOpen ? "" : "hidden"}>
+      <svg class="tm-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"/>
+      </svg>
+      <span>${t("Назад", "Back")}</span>
+    </button>
+    <div class="tm-page-title-group" ${isPageOpen ? "" : "hidden"}>
+      <span class="tm-page-title">${t("Мод", "Mod")}</span>
+      <span class="tm-badge" data-tm-version>TypeMod</span>
+    </div>
+  `;
+
+  const backBtn = titlebar.querySelector(".tm-back-btn");
+  const titleGroup = titlebar.querySelector(".tm-page-title-group");
+  const versionBadge = titlebar.querySelector("[data-tm-version]");
+
+  // 3) Client-area overlay page mounted strictly below the shared titlebar
   const existingOverlay = settingsWindow.querySelector("[data-typemod-settings-page='true']");
   if (existingOverlay) existingOverlay.remove();
 
@@ -109,25 +151,6 @@ function renderModSettingsUI(hostEl, settingsWindow) {
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-label", t("Настройки мода", "Mod settings"));
   overlay.hidden = !isPageOpen;
-
-  const topbar = document.createElement("header");
-  topbar.className = "tm-page-topbar";
-  topbar.innerHTML = `
-    <div class="tm-page-drag-region" aria-hidden="true"></div>
-    <button type="button" class="tm-back-btn appshots-window-no-drag appshots-settings-no-drag" aria-label="${t("Назад к настройкам", "Back to settings")}">
-      <svg class="tm-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m15 18-6-6 6-6"/>
-      </svg>
-      <span>${t("Назад", "Back")}</span>
-    </button>
-    <div class="tm-page-title-group">
-      <span class="tm-page-title">${t("Мод", "Mod")}</span>
-      <span class="tm-badge" data-tm-version>TypeMod</span>
-    </div>
-  `;
-
-  const backBtn = topbar.querySelector(".tm-back-btn");
-  const versionBadge = topbar.querySelector("[data-tm-version]");
 
   const tabsWrap = document.createElement("div");
   tabsWrap.className = "tm-page-tabs-wrap";
@@ -150,9 +173,10 @@ function renderModSettingsUI(hostEl, settingsWindow) {
   inner.appendChild(content);
   scrollArea.appendChild(inner);
 
-  overlay.appendChild(topbar);
   overlay.appendChild(tabsWrap);
   overlay.appendChild(scrollArea);
+
+  settingsWindow.appendChild(titlebar);
   settingsWindow.appendChild(overlay);
 
   const backgroundMain = settingsWindow.querySelector(":scope > .appshots-window-content");
@@ -173,6 +197,9 @@ function renderModSettingsUI(hostEl, settingsWindow) {
     const wasOpen = !overlay.hidden;
     isPageOpen = open;
     overlay.hidden = !open;
+    if (backBtn) backBtn.hidden = !open;
+    if (titleGroup) titleGroup.hidden = !open;
+    titlebar.setAttribute("data-tm-page-open", open ? "true" : "false");
     entryBtn.setAttribute("aria-expanded", open ? "true" : "false");
     setBackgroundInert(open);
 
@@ -208,8 +235,11 @@ function renderModSettingsUI(hostEl, settingsWindow) {
 
   const cleanups = [
     () => window.removeEventListener("keydown", onWindowKeyDown, true),
+    () => window.removeEventListener("resize", updateScrollMaxHeight),
     () => setBackgroundInert(false),
+    () => settingsWindow.removeAttribute("data-tm-titlebar-active"),
     () => {
+      if (titlebar.isConnected) titlebar.remove();
       if (overlay.isConnected) overlay.remove();
     }
   ];
