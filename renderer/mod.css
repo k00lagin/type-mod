@@ -1,101 +1,241 @@
-/* TypeMod native-styled card & controls matching Type 4.0 (@lisse/react) design tokens */
+/* TypeMod native-styled settings entry & full-window page matching Type 4.0 (@lisse/react) design tokens */
 
+/* Settings entry row ("Мод" -> matches "История диктовок") */
 .tm-host {
   margin-top: 12px;
   font-family: var(--font-family-sans, system-ui, sans-serif);
   color: var(--tg-theme-text-color, var(--foreground, #111));
 }
 
+body.apple .tm-host {
+  margin-top: 20px;
+}
+
+body.material .tm-host {
+  margin-top: 0;
+  padding: 0 12px;
+}
+
 .tm-card {
   background: var(--tg-theme-section-bg-color, var(--card, #ffffff));
   border-radius: 16px;
   overflow: hidden;
-  transition: box-shadow 150ms ease;
 }
 
 body.apple .tm-card {
   border-radius: 26px;
 }
 
-.tm-card-header {
+.tm-entry-btn {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 52px;
-  padding: 12px 16px;
+  gap: 8px;
+  min-height: 50px;
+  padding: 9px var(--side-padding, 16px);
   border: 0;
   background: transparent;
   color: var(--tg-theme-text-color, var(--foreground, #111));
-  font: 500 15px / 20px var(--font-family-sans, system-ui, sans-serif);
+  font-family: var(--font-family-sans, system-ui, sans-serif);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 20px;
   text-align: left;
   cursor: pointer;
   transition: background-color 120ms ease;
 }
 
-.tm-card-header:hover {
+body.apple .tm-entry-btn {
+  min-height: 52px;
+  padding: 10px var(--side-padding, 16px) 9px;
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.tm-entry-btn:hover {
   background: var(--quaternary-fill-background, rgba(116, 116, 128, 0.08));
 }
 
-.tm-card-header-left,
-.tm-card-header-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.tm-entry-btn:active {
+  background: var(--tertiary-fill-background, rgba(116, 116, 128, 0.14));
+}
+
+.tm-entry-title {
   min-width: 0;
+  flex: 1;
 }
 
-.tm-wrench-icon {
-  width: 17px;
-  height: 17px;
+.tm-entry-chevron {
+  display: block;
+  width: 20px;
+  height: 20px;
   color: var(--tg-theme-subtitle-text-color, var(--muted-foreground, #8e8e93));
+  opacity: 0.7;
   flex-shrink: 0;
 }
 
-.tm-card-title {
-  font-weight: 500;
+/* Full-window Mod settings overlay page */
+.tm-page-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--muted, var(--tg-theme-bottom-bar-bg-color, #f4f4f5));
+  color: var(--tg-theme-text-color, var(--foreground, #111));
+  font-family: var(--font-family-sans, system-ui, sans-serif);
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+  overflow: hidden;
+  animation: tm-page-enter 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.tm-chevron {
-  width: 15px;
-  height: 15px;
-  color: var(--tg-theme-subtitle-text-color, var(--muted-foreground, #8e8e93));
-  transition: transform 160ms ease;
-  flex-shrink: 0;
-}
-
-.tm-card-header[aria-expanded="true"] .tm-chevron,
-.tm-disclosure-btn[aria-expanded="true"] .tm-chevron {
-  transform: rotate(90deg);
-}
-
-.tm-card-body {
-  border-top: 1px solid color-mix(in srgb, var(--tg-theme-section-separator-color, #c8c7cc) 45%, transparent);
-}
-
-.tm-card-body[hidden] {
+.tm-page-overlay[hidden] {
   display: none;
 }
 
+@keyframes tm-page-enter {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-page-overlay {
+    animation: none;
+  }
+}
+
+.tm-page-topbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 48px;
+  padding: 0 88px 0 12px;
+  -webkit-app-region: no-drag;
+  user-select: none;
+}
+
+/* Dedicated drag region stops clear of the top-right window controls (right: 12px..80px) */
+.tm-page-drag-region {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 5.5rem;
+  bottom: 0;
+  z-index: 0;
+  -webkit-app-region: drag;
+}
+
+/* Reserve top inset for macOS traffic lights when custom window controls are not used */
+.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-page-overlay {
+  padding-top: 18px;
+}
+
+.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-page-topbar {
+  padding: 0 16px;
+}
+
+.appshots-settings-window:not([data-custom-window-controls="true"]) .tm-page-drag-region {
+  right: 0;
+}
+
+.tm-back-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tg-theme-text-color, var(--foreground, #111));
+  font: 500 13.5px / 18px var(--font-family-sans, system-ui, sans-serif);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+  transition: background-color 120ms ease;
+}
+
+.tm-back-btn:hover {
+  background: var(--quaternary-fill-background, rgba(116, 116, 128, 0.12));
+}
+
+.tm-back-btn:active {
+  background: var(--tertiary-fill-background, rgba(116, 116, 128, 0.18));
+}
+
+.tm-back-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--tg-theme-subtitle-text-color, var(--muted-foreground, #8e8e93));
+}
+
+.tm-page-title-group {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 216px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tm-page-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--tg-theme-text-color, var(--foreground, #111));
+}
+
 /* Pill tab strip */
+.tm-page-tabs-wrap {
+  flex-shrink: 0;
+  width: 460px;
+  max-width: calc(100% - 40px);
+  margin: 0 auto;
+  padding: 4px 0 10px;
+}
+
+body.material .tm-page-tabs-wrap {
+  padding: 4px 12px 10px;
+}
+
 .tm-tabs {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 10px 14px 4px;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tm-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tm-tab {
   flex-shrink: 0;
-  height: 28px;
-  padding: 0 11px;
+  height: 30px;
+  padding: 0 12px;
   border-radius: 9999px;
   border: 0;
   background: transparent;
   color: var(--tg-theme-subtitle-text-color, var(--muted-foreground, #8e8e93));
-  font: 500 12.5px / 18px var(--font-family-sans, system-ui, sans-serif);
+  font: 500 13px / 18px var(--font-family-sans, system-ui, sans-serif);
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
 }
@@ -106,8 +246,33 @@ body.apple .tm-card {
 }
 
 .tm-tab[data-active="true"] {
-  background: var(--tertiary-fill-background, rgba(116, 116, 128, 0.14));
+  background: var(--tg-theme-section-bg-color, var(--card, #ffffff));
   color: var(--tg-theme-text-color, var(--foreground, #111));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.dark .tm-tab[data-active="true"] {
+  background: var(--tertiary-fill-background, rgba(255, 255, 255, 0.12));
+  box-shadow: none;
+}
+
+/* Scrollable page body */
+.tm-page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tm-page-inner {
+  width: 460px;
+  max-width: calc(100% - 40px);
+  margin: 0 auto;
+  padding: 2px 0 24px;
+}
+
+body.material .tm-page-inner {
+  padding: 2px 12px 24px;
 }
 
 .tm-content {
@@ -122,11 +287,20 @@ body.apple .tm-card {
 .tm-section {
   display: flex;
   flex-direction: column;
+  gap: 12px;
 }
 
+/* Native grouped card surface inside page tabs */
 .tm-group {
   display: flex;
   flex-direction: column;
+  background: var(--tg-theme-section-bg-color, var(--card, #ffffff));
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+body.apple .tm-group {
+  border-radius: 26px;
 }
 
 .tm-row {
@@ -275,6 +449,18 @@ body.apple .tm-card {
 }
 
 /* Disclosure / expandable channels */
+.tm-chevron {
+  width: 15px;
+  height: 15px;
+  color: var(--tg-theme-subtitle-text-color, var(--muted-foreground, #8e8e93));
+  transition: transform 160ms ease;
+  flex-shrink: 0;
+}
+
+.tm-disclosure-btn[aria-expanded="true"] .tm-chevron {
+  transform: rotate(90deg);
+}
+
 .tm-disclosure-btn {
   width: 100%;
   display: flex;
@@ -362,9 +548,8 @@ body.apple .tm-card {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 8px 14px 4px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--status-orange, #ff8d28) 40%, transparent);
   background: color-mix(in srgb, var(--status-orange, #ff8d28) 10%, transparent);
 }

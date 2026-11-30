@@ -1,4 +1,10 @@
-import { initSettingsHost, registerSettingsSection, selectSettingsTab } from "./ui/settings-host.js";
+import {
+  closeModSettingsPage,
+  initSettingsHost,
+  openModSettingsPage,
+  registerSettingsSection,
+  selectSettingsTab
+} from "./ui/settings-host.js";
 import { createTelemetrySettingsSection } from "./plugins/telemetry-settings.js";
 
 function isControlPanelContext() {
@@ -17,7 +23,9 @@ function bootstrapRenderer() {
   // Public extension API for future UI plugins/scripts
   window.typeModUI = {
     registerSettingsSection,
-    selectSettingsTab
+    selectSettingsTab,
+    openModSettingsPage,
+    closeModSettingsPage
   };
 
   registerSettingsSection(createTelemetrySettingsSection());

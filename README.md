@@ -14,7 +14,7 @@ type\
     ├── stub\loader.mjs       # Загрузчик-обёртка (выполняется до _app.asar/main.js)
     ├── main\                 # Main-процесс мода (конфиг, хуки protocol/preload/ipc/cjs, плагины)
     ├── preload\index.cjs     # Мост window.typeMod (contextBridge)
-    └── renderer\             # UI-плагины, стили и карточка «Мод» в окне настроек Type
+    └── renderer\             # UI-плагины, стили и пункт «Мод» со страницей настроек Type
 ```
 
 ## Установка и управление
@@ -44,7 +44,7 @@ node .\cli\manage.mjs uninstall
      - Traction (`stats.multitool.works/p/gigatype/events`, `stats.gigatool.app/events`, `*/telemetry/v1`),
      - Автоматических отчётов о сбоях (`stats.multitool.works/p/gigatype/reports` при `kind === "auto"`).
   4. **Chromium `session.webRequest`** + удаление кросс-продуктового маркера `telemetry/product-presence.json`.
-- В окне настроек Type появляется нативная раскрывающаяся карточка **«Мод»** с общим переключателем, раскрываемой детализацией по 4 каналам, счётчиком заблокированных событий и кнопкой очистки локальных очередей (`queue.jsonl`, `traction-queue.jsonl`, `problem-reports.jsonl`, `product-presence.json`).
+- В окне настроек Type появляется нативный пункт **«Мод»** со стрелкой вправо, открывающий страницу настроек мода с вкладками: общим переключателем, раскрываемой детализацией по 4 каналам, счётчиком заблокированных событий и кнопкой очистки локальных очередей (`queue.jsonl`, `traction-queue.jsonl`, `problem-reports.jsonl`, `product-presence.json`).
 - Конфиг хранится в `%APPDATA%\Type\type-mod.json`.
 
 ## Как добавить новый плагин

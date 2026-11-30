@@ -1,23 +1,42 @@
 /**
- * Mounts the expandable "Mod" card directly inside Type's ControlPanel window,
- * styled to match Type's native @lisse/react grouped cards and design tokens.
+ * Mounts the native-styled "Mod" item in Type's ControlPanel settings list
+ * and opens a full-window overlay page containing tabs and plugin settings.
  */
 
 const registeredSections = [];
 let lastActiveTabId = null;
 let activeController = null;
-let isCardExpanded = false;
+let isPageOpen = false;
 
 export function registerSettingsSection(section) {
   registeredSections.push(section);
+}
+
+export function openModSettingsPage() {
+  if (activeController) {
+    activeController.setOpen(true);
+    return true;
+  }
+  isPageOpen = true;
+  return false;
+}
+
+export function closeModSettingsPage() {
+  if (activeController) {
+    activeController.setOpen(false);
+    return true;
+  }
+  isPageOpen = false;
+  return false;
 }
 
 export function selectSettingsTab(tabId) {
   if (!tabId) return false;
   lastActiveTabId = tabId;
   if (activeController) {
-    activeController.setExpanded(true);
-    return activeController.selectTab(tabId);
+    const selected = activeController.selectTab(tabId);
+    if (selected) activeController.setOpen(true);
+    return selected;
   }
   return false;
 }
@@ -51,87 +70,149 @@ function sanitizeDomId(id) {
   return String(id || "section").replace(/[^a-zA-Z0-9_-]+/g, "-");
 }
 
-function renderModCard(hostEl) {
-  if (!hostEl || hostEl.dataset.tmMounted === "true") return;
+function renderModSettingsUI(hostEl, settingsWindow) {
+  if (!hostEl || !settingsWindow || hostEl.dataset.tmMounted === "true") return;
   hostEl.dataset.tmMounted = "true";
 
   const lang = detectLang();
   const t = (ru, en) => (lang === "en" ? en : ru);
 
+  // 1) Settings entry item styled like Type's "История диктовок" row
   const card = document.createElement("div");
   card.className = "tm-card appshots-settings-no-drag";
-  card.setAttribute("data-expanded", isCardExpanded ? "true" : "false");
 
-  const headerBtn = document.createElement("button");
-  headerBtn.type = "button";
-  headerBtn.className = "tm-card-header appshots-settings-no-drag";
-  headerBtn.setAttribute("aria-expanded", isCardExpanded ? "true" : "false");
-  headerBtn.innerHTML = `
-    <span class="tm-card-header-left">
-      <svg class="tm-wrench-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-      </svg>
-      <span class="tm-card-title">${t("Мод", "Mod")}</span>
-      <span class="tm-badge" data-tm-version>TypeMod</span>
-    </span>
-    <span class="tm-card-header-right">
-      <span class="tm-badge tm-badge-ok" data-tm-header-telemetry-badge>${t("Телеметрия выкл.", "Telemetry off")}</span>
-      <svg class="tm-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </span>
+  const entryBtn = document.createElement("button");
+  entryBtn.type = "button";
+  entryBtn.className = "tm-entry-btn appshots-settings-no-drag";
+  entryBtn.setAttribute("aria-label", t("Открыть настройки мода", "Open mod settings"));
+  entryBtn.setAttribute("aria-haspopup", "dialog");
+  entryBtn.setAttribute("aria-expanded", isPageOpen ? "true" : "false");
+  entryBtn.innerHTML = `
+    <span class="tm-entry-title">${t("Мод", "Mod")}</span>
+    <svg class="tm-entry-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m9 18 6-6-6-6"/>
+    </svg>
   `;
 
-  const body = document.createElement("div");
-  body.className = "tm-card-body";
-  body.hidden = !isCardExpanded;
+  card.appendChild(entryBtn);
+  hostEl.textContent = "";
+  hostEl.appendChild(card);
+
+  // 2) Full-window overlay page mounted inside .appshots-settings-window
+  const existingOverlay = settingsWindow.querySelector("[data-typemod-settings-page='true']");
+  if (existingOverlay) existingOverlay.remove();
+
+  const overlay = document.createElement("div");
+  overlay.className = "tm-page-overlay appshots-settings-no-drag";
+  overlay.setAttribute("data-typemod-settings-page", "true");
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", t("Настройки мода", "Mod settings"));
+  overlay.hidden = !isPageOpen;
+
+  const topbar = document.createElement("header");
+  topbar.className = "tm-page-topbar";
+  topbar.innerHTML = `
+    <div class="tm-page-drag-region" aria-hidden="true"></div>
+    <button type="button" class="tm-back-btn appshots-window-no-drag appshots-settings-no-drag" aria-label="${t("Назад к настройкам", "Back to settings")}">
+      <svg class="tm-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"/>
+      </svg>
+      <span>${t("Назад", "Back")}</span>
+    </button>
+    <div class="tm-page-title-group">
+      <span class="tm-page-title">${t("Мод", "Mod")}</span>
+      <span class="tm-badge" data-tm-version>TypeMod</span>
+    </div>
+  `;
+
+  const backBtn = topbar.querySelector(".tm-back-btn");
+  const versionBadge = topbar.querySelector("[data-tm-version]");
+
+  const tabsWrap = document.createElement("div");
+  tabsWrap.className = "tm-page-tabs-wrap";
 
   const tabStrip = document.createElement("nav");
   tabStrip.className = "tm-tabs";
   tabStrip.setAttribute("role", "tablist");
   tabStrip.setAttribute("aria-label", t("Разделы настроек мода", "Mod settings sections"));
+  tabsWrap.appendChild(tabStrip);
+
+  const scrollArea = document.createElement("div");
+  scrollArea.className = "tm-page-scroll appshots-settings-no-drag";
+
+  const inner = document.createElement("div");
+  inner.className = "tm-page-inner";
 
   const content = document.createElement("div");
   content.className = "tm-content";
 
-  body.appendChild(tabStrip);
-  body.appendChild(content);
-  card.appendChild(headerBtn);
-  card.appendChild(body);
+  inner.appendChild(content);
+  scrollArea.appendChild(inner);
 
-  hostEl.textContent = "";
-  hostEl.appendChild(card);
+  overlay.appendChild(topbar);
+  overlay.appendChild(tabsWrap);
+  overlay.appendChild(scrollArea);
+  settingsWindow.appendChild(overlay);
 
-  function setExpanded(next) {
-    isCardExpanded = Boolean(next);
-    card.setAttribute("data-expanded", isCardExpanded ? "true" : "false");
-    headerBtn.setAttribute("aria-expanded", isCardExpanded ? "true" : "false");
-    body.hidden = !isCardExpanded;
+  const backgroundMain = settingsWindow.querySelector(":scope > .appshots-window-content");
+
+  function setBackgroundInert(inert) {
+    if (!backgroundMain) return;
+    if (inert) {
+      backgroundMain.setAttribute("inert", "");
+      backgroundMain.setAttribute("aria-hidden", "true");
+    } else {
+      backgroundMain.removeAttribute("inert");
+      backgroundMain.removeAttribute("aria-hidden");
+    }
   }
 
-  headerBtn.addEventListener("click", () => {
-    setExpanded(!isCardExpanded);
+  function setOpen(next, { restoreFocus = false } = {}) {
+    const open = Boolean(next);
+    const wasOpen = !overlay.hidden;
+    isPageOpen = open;
+    overlay.hidden = !open;
+    entryBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    setBackgroundInert(open);
+
+    if (open && !wasOpen) {
+      scrollArea.scrollTop = 0;
+      backBtn?.focus?.({ preventScroll: true });
+    } else if (!open && wasOpen && restoreFocus) {
+      entryBtn.focus?.({ preventScroll: true });
+    }
+  }
+
+  if (isPageOpen) {
+    setBackgroundInert(true);
+  }
+
+  entryBtn.addEventListener("click", () => {
+    setOpen(true);
   });
 
-  const cleanups = [];
-  const versionBadge = headerBtn.querySelector("[data-tm-version]");
-  const headerTelemetryBadge = headerBtn.querySelector("[data-tm-header-telemetry-badge]");
+  backBtn.addEventListener("click", () => {
+    setOpen(false, { restoreFocus: true });
+  });
 
-  const updateHeaderBadge = (cfg) => {
-    if (!headerTelemetryBadge) return;
-    const telOn = Boolean(cfg?.telemetry?.enabled);
-    headerTelemetryBadge.textContent = telOn
-      ? t("Телеметрия вкл.", "Telemetry on")
-      : t("Телеметрия выкл.", "Telemetry off");
-    headerTelemetryBadge.className = telOn ? "tm-badge tm-badge-warn" : "tm-badge tm-badge-ok";
+  const onWindowKeyDown = (event) => {
+    if (!isPageOpen) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false, { restoreFocus: true });
+    }
   };
+  window.addEventListener("keydown", onWindowKeyDown, true);
 
-  if (window.typeMod?.getConfig) {
-    window.typeMod.getConfig().then(updateHeaderBadge).catch(() => {});
-  }
-  if (window.typeMod?.onConfigChanged) {
-    cleanups.push(window.typeMod.onConfigChanged(updateHeaderBadge));
-  }
+  const cleanups = [
+    () => window.removeEventListener("keydown", onWindowKeyDown, true),
+    () => setBackgroundInert(false),
+    () => {
+      if (overlay.isConnected) overlay.remove();
+    }
+  ];
 
   const allSections = [
     ...registeredSections,
@@ -226,6 +307,7 @@ function renderModCard(hostEl) {
       else entry.button.removeAttribute("data-active");
     }
 
+    scrollArea.scrollTop = 0;
     if (focus) target.button.focus();
     return true;
   }
@@ -248,14 +330,14 @@ function renderModCard(hostEl) {
     }
   });
 
-  const controller = { selectTab, setExpanded };
+  const controller = { selectTab, setOpen };
   activeController = controller;
 
   const initialTabId = (lastActiveTabId && resolveTabId(lastActiveTabId)) || tabs[0]?.id;
   if (initialTabId) selectTab(initialTabId);
 
   const observer = new MutationObserver(() => {
-    if (!hostEl.isConnected) {
+    if (!hostEl.isConnected || !settingsWindow.isConnected) {
       observer.disconnect();
       if (activeController === controller) activeController = null;
       for (const fn of cleanups) {
@@ -354,23 +436,28 @@ function createModStatusSection(lang, versionBadge) {
   return section;
 }
 
-function findMountTarget() {
+function findMountContext() {
   const settingsWindow = document.querySelector(".appshots-settings-window");
   if (!settingsWindow) return null;
 
   // Locate the main 460px column inside ControlPanel's <main>
   const innerColumn = settingsWindow.querySelector("main main > div");
-  if (innerColumn) return innerColumn;
+  if (innerColumn) return { settingsWindow, target: innerColumn };
 
   const settingsStack = settingsWindow.querySelector(".appshots-settings-no-drag");
-  return settingsStack?.parentElement || null;
+  if (settingsStack?.parentElement) {
+    return { settingsWindow, target: settingsStack.parentElement };
+  }
+
+  return null;
 }
 
 export function initSettingsHost() {
   const tryMount = () => {
-    const target = findMountTarget();
-    if (!target) return;
+    const ctx = findMountContext();
+    if (!ctx) return;
 
+    const { settingsWindow, target } = ctx;
     let hostEl = target.querySelector("[data-typemod-settings-host='true']");
     if (!hostEl) {
       hostEl = document.createElement("div");
@@ -389,7 +476,7 @@ export function initSettingsHost() {
       }
     }
 
-    renderModCard(hostEl);
+    renderModSettingsUI(hostEl, settingsWindow);
   };
 
   tryMount();
