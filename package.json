@@ -1,0 +1,12 @@
+{
+  "name": "type-mod",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-touch modular mod loader and privacy/telemetry controls for Type (GigaType)",
+  "scripts": {
+    "install-mod": "node ./cli/manage.mjs install",
+    "uninstall-mod": "node ./cli/manage.mjs uninstall",
+    "status": "node ./cli/manage.mjs status"
+  }
+}
